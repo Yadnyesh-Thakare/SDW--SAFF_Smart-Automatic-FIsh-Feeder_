@@ -20,9 +20,10 @@ const int relayPin = D6; // GPIO 12 (Active-LOW)
 const int ledPin   = D5; // GPIO 14
 const int ldrPin   = A0; // A0
 
-// 4. Hardcoded Servo Feeder Constants
-const int FEED_ANGLE = 45;
-const int SEC_PER_GRAM = 3;
+// 4. Hardcoded Servo Feeder Constants (Reversed direction: rests at 45°, feeds at 0°)
+const int REST_ANGLE   = 60;
+const int FEED_ANGLE   = 0;    //use this REST_ANGLE and FEED_ANGLE to position the gate properly. 
+const int SEC_PER_GRAM = 3;    // Time set to drop 1g of food when the gate are open at certain angle.  
 
 // 5. Control Objects & Variables
 Servo myServo;
@@ -439,7 +440,7 @@ void setup() {
 
   // Configure hardware pins
   myServo.attach(servoPin);
-  myServo.write(0);
+  myServo.write(REST_ANGLE);
 
   pinMode(relayPin, OUTPUT);
   digitalWrite(relayPin, HIGH); // Off initially (Active-LOW)
@@ -501,7 +502,7 @@ void loop() {
       digitalWrite(relayPin, relayState ? LOW : HIGH);
     }
 
-    // 2. Evaluate Feeding Schedules (45 deg, 3 sec per gram)
+    // 2. Evaluate Feeding Schedules (3 sec per gram, reversed angle direction)
     if (!isFeedingActive) {
       for (int i = 0; i < feedingCount; i++) {
         if (currentH == feedings[i].hour && currentM == feedings[i].minute) {
@@ -520,9 +521,9 @@ void loop() {
       }
     } else {
       if (currentMillis - feedingStartTime >= feedingDurationMs) {
-        myServo.write(0);
+        myServo.write(REST_ANGLE);
         isFeedingActive = false;
-        Serial.println("Feeding finished. Servo returned to 0°.");
+        Serial.printf("Feeding finished. Servo returned to %d°.\n", REST_ANGLE);
       }
     }
   }
